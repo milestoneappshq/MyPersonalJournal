@@ -75,3 +75,10 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Firebase config and generated files
+android/app/google-services.json
+ios/GoogleService-Info.plist
+ios/MyJournal/GoogleService-Info.plist
+android/app/src/main/assets/index.android.bundle
+*.stackdump
