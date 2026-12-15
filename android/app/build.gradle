@@ -82,8 +82,8 @@ android {
         applicationId "com.baltorotech.myjournal"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode project.hasProperty('versionCode') ? project.property('versionCode').toInteger() : 6
-        versionName project.hasProperty('versionName') ? project.property('versionName').toString() : "1.0.3"
+        versionCode project.hasProperty('versionCode') ? project.property('versionCode').toInteger() : 8
+        versionName project.hasProperty('versionName') ? project.property('versionName').toString() : "1.0.5"
     }
 signingConfigs {
     debug {
@@ -110,7 +110,8 @@ buildTypes {
     release {
         signingConfig signingConfigs.release
         minifyEnabled enableProguardInReleaseBuilds
-        proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+        shrinkResources enableProguardInReleaseBuilds
+        proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
     }
 }}
 
