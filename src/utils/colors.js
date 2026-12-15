@@ -16,23 +16,25 @@ export const colors = {
     optionSelectedBg: '#4A2789', // Deep purple for selected options
     audioIcon: '#4A2789',        // Audio icon color
     deleteButton: '#D32F2F',     // Standard soft red for delete
+    border: '#E3D8EE',           // Subtle card outline
   },
   dark: {
     background: '#120E1C',       // Deep purplish-black background (extremely premium!)
-    card: '#1E152A',             // Dark purple-grey card
+    card: '#2A2040',             // Raised dark purple card (clearly lighter than background)
     text: '#EAE5F3',             // Very soft readable lavender-white text
     secondaryText: '#A096B0',    // Muted lavender-grey secondary text
     primary: '#B190E8',          // Bright vibrant lilac/lavender primary color for readability on dark background
-    header: '#1E152A',           // Dark purple header matching cards
+    header: '#241A35',           // Dark purple header
     emptyText: '#B190E8',        // Bright lilac empty text
     emptySubtext: '#A096B0',     // Muted lavender-grey empty subtext
-    footer: '#1E152A',           // Matching footer background
-    mediaBg: '#2D223B',          // Dark purplish media background
-    inputBg: '#2D223B',          // Dark purplish input background
-    toolbar: '#1E152A',          // Dark purple header matching toolbar
-    optionBg: '#2D223B',         // Dark purplish unselected option background
+    footer: '#241A35',           // Matching footer background
+    mediaBg: '#3A2E52',          // Dark purplish media background (lighter than card)
+    inputBg: '#3A2E52',          // Dark purplish input background
+    toolbar: '#241A35',          // Dark purple toolbar
+    optionBg: '#3A2E52',         // Dark purplish unselected option background
     optionSelectedBg: '#B190E8', // Bright lilac selected option background
     audioIcon: '#B190E8',        // Bright lilac audio icon
     deleteButton: '#E53935',     // Soft red for delete on dark background
+    border: '#4A3C66',           // Visible card outline so cards stand out in dark mode
   },
 };

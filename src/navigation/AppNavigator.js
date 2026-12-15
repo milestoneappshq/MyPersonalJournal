@@ -51,12 +51,13 @@ const AppNavigator = () => {
         <Stack.Screen
           name="NewEntry"
           component={NewEntryScreen}
-          options={{headerShown: false}}
+          // Disable iOS swipe-back so the "discard changes?" prompt can't be bypassed
+          options={{headerShown: false, gestureEnabled: false}}
         />
         <Stack.Screen
           name="ViewEntry"
           component={ViewEntryScreen}
-          options={{headerShown: false}}
+          options={{headerShown: false, gestureEnabled: false}}
         />
       </Stack.Navigator>
     </NavigationContainer>

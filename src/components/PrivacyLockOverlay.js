@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   StatusBar,
   Animated,
+  BackHandler,
 } from 'react-native';
 import {PrivacyLockContext} from '../context/PrivacyLockContext';
 import {ThemeContext} from '../context/ThemeContext';
@@ -24,6 +25,7 @@ const PrivacyLockOverlay = () => {
     biometryTitle,
     unlockWithBiometrics,
     unlockWithPin,
+    getPinLockoutRemaining,
   } = useContext(PrivacyLockContext);
 
   const {isDarkMode} = useContext(ThemeContext);
@@ -33,6 +35,19 @@ const PrivacyLockOverlay = () => {
   const [enteredPin, setEnteredPin] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [shakeAnimation] = useState(new Animated.Value(0));
+
+  // While locked, swallow the Android back button so it can't navigate or
+  // dismiss prompts on the screens hidden behind the overlay.
+  useEffect(() => {
+    if (!isLocked) {
+      return undefined;
+    }
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => true,
+    );
+    return () => subscription.remove();
+  }, [isLocked]);
 
   // Automatically prompt biometrics when overlay appears
   useEffect(() => {
@@ -82,12 +97,19 @@ const PrivacyLockOverlay = () => {
         const success = await unlockWithPin(newPin);
         if (!success) {
           triggerShake();
-          setErrorMessage('Incorrect PIN. Please try again.');
+          const remainingMs = await getPinLockoutRemaining();
+          setErrorMessage(
+            remainingMs > 0
+              ? `Too many attempts. Try again in ${Math.ceil(
+                  remainingMs / 1000,
+                )}s.`
+              : 'Incorrect PIN. Please try again.',
+          );
           setEnteredPin('');
         }
       }
     },
-    [enteredPin, unlockWithPin, triggerShake],
+    [enteredPin, unlockWithPin, getPinLockoutRemaining, triggerShake],
   );
 
   const handleDelete = () => {
@@ -195,7 +217,7 @@ const PrivacyLockOverlay = () => {
                     style={[
                       styles.keypadButton,
                       styles.actionButton,
-                      {backgroundColor: currentColors.card},
+                      {backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border},
                     ]}
                     onPress={unlockWithBiometrics}
                     accessibilityLabel={`Unlock with ${biometryTitle}`}>
@@ -215,7 +237,7 @@ const PrivacyLockOverlay = () => {
                     style={[
                       styles.keypadButton,
                       styles.actionButton,
-                      {backgroundColor: currentColors.card},
+                      {backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border},
                     ]}
                     onPress={handleDelete}
                     accessibilityLabel="Delete last digit">
@@ -235,7 +257,8 @@ const PrivacyLockOverlay = () => {
                     styles.keypadButton,
                     {
                       backgroundColor: currentColors.card,
-                      borderColor: isDarkMode ? '#3D2F54' : '#E8D9F7',
+                      borderWidth: 1,
+                      borderColor: isDarkMode ? '#4A3C66' : '#E8D9F7',
                     },
                   ]}
                   onPress={() => handleKeyPress(item)}

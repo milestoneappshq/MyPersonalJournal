@@ -120,7 +120,15 @@ const ForgotPasswordScreen = ({navigation}) => {
         message: 'Your password has been reset successfully.',
         onConfirm: () => {
           setModalVisible(false);
-          navigation.navigate('Login');
+          // Return to an existing Login screen if we came from it; otherwise
+          // (opened from Settings) swap this screen for Login so back goes to Settings.
+          const routes = navigation.getState().routes;
+          const previous = routes[routes.length - 2];
+          if (previous && previous.name === 'Login') {
+            navigation.goBack();
+          } else {
+            navigation.replace('Login');
+          }
         },
       });
       setModalVisible(true);
@@ -151,7 +159,7 @@ const ForgotPasswordScreen = ({navigation}) => {
         </View>
 
         <View
-          style={[styles.formContainer, {backgroundColor: currentColors.card}]}>
+          style={[styles.formContainer, {backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border}]}>
           {step === 'security' && (
             <View style={styles.inputContainer}>
               <Text style={[styles.question, {color: currentColors.text}]}>
@@ -160,7 +168,7 @@ const ForgotPasswordScreen = ({navigation}) => {
               <View
                 style={[
                   styles.inputWrapper,
-                  {borderBottomColor: isDarkMode ? '#3D2F54' : '#E0E0E0'},
+                  {borderBottomColor: isDarkMode ? '#4A3C66' : '#E0E0E0'},
                 ]}>
                 <Icon
                   name="help-center"
@@ -171,7 +179,7 @@ const ForgotPasswordScreen = ({navigation}) => {
                 <TextInput
                   style={[styles.input, {color: currentColors.text}]}
                   placeholder="Enter your answer"
-                  placeholderTextColor={isDarkMode ? '#7E7090' : '#9E9E9E'}
+                  placeholderTextColor={isDarkMode ? '#9A8DB0' : '#9E9E9E'}
                   value={securityAnswer}
                   onChangeText={setSecurityAnswer}
                   autoCapitalize="none"
@@ -211,7 +219,7 @@ const ForgotPasswordScreen = ({navigation}) => {
                 style={[
                   styles.confirmationBox,
                   {
-                    backgroundColor: isDarkMode ? '#3D2F54' : '#F5F5F5',
+                    backgroundColor: isDarkMode ? '#4A3C66' : '#F5F5F5',
                     borderColor: currentColors.primary,
                   },
                 ]}>
@@ -282,7 +290,7 @@ const ForgotPasswordScreen = ({navigation}) => {
               <View
                 style={[
                   styles.inputWrapper,
-                  {borderBottomColor: isDarkMode ? '#3D2F54' : '#E0E0E0'},
+                  {borderBottomColor: isDarkMode ? '#4A3C66' : '#E0E0E0'},
                 ]}>
                 <Icon
                   name="lock-outline"
@@ -293,7 +301,7 @@ const ForgotPasswordScreen = ({navigation}) => {
                 <TextInput
                   style={[styles.input, {color: currentColors.text}]}
                   placeholder="New Password"
-                  placeholderTextColor={isDarkMode ? '#7E7090' : '#9E9E9E'}
+                  placeholderTextColor={isDarkMode ? '#9A8DB0' : '#9E9E9E'}
                   value={newPassword}
                   onChangeText={validatePassword}
                   secureTextEntry={!showPassword}
@@ -346,7 +354,7 @@ const ForgotPasswordScreen = ({navigation}) => {
               <View
                 style={[
                   styles.inputWrapper,
-                  {borderBottomColor: isDarkMode ? '#3D2F54' : '#E0E0E0'},
+                  {borderBottomColor: isDarkMode ? '#4A3C66' : '#E0E0E0'},
                 ]}>
                 <Icon
                   name="lock"
@@ -357,7 +365,7 @@ const ForgotPasswordScreen = ({navigation}) => {
                 <TextInput
                   style={[styles.input, {color: currentColors.text}]}
                   placeholder="Confirm New Password"
-                  placeholderTextColor={isDarkMode ? '#7E7090' : '#9E9E9E'}
+                  placeholderTextColor={isDarkMode ? '#9A8DB0' : '#9E9E9E'}
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                   secureTextEntry={!showPassword}

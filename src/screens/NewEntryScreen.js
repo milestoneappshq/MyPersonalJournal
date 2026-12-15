@@ -13,7 +13,16 @@ import {
   StatusBar,
 } from 'react-native';
 import CustomModal from '../components/CustomModal';
-import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
+import {
+  launchCamera as rawLaunchCamera,
+  launchImageLibrary as rawLaunchImageLibrary,
+} from 'react-native-image-picker';
+import {runExternal} from '../utils/lockBypass';
+
+// System camera/gallery/permission dialogs background the app; don't trigger the privacy lock.
+const launchCamera = options => runExternal(() => rawLaunchCamera(options));
+const launchImageLibrary = options =>
+  runExternal(() => rawLaunchImageLibrary(options));
 import {auth} from '../utils/auth';
 import {
   storage,
@@ -147,7 +156,9 @@ const NewEntryScreen = ({navigation, route}) => {
         if (Platform.Version < 33) {
           permissions.push(PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE);
         }
-        const granted = await PermissionsAndroid.requestMultiple(permissions);
+        const granted = await runExternal(() =>
+          PermissionsAndroid.requestMultiple(permissions),
+        );
         const cameraGranted =
           granted[PermissionsAndroid.PERMISSIONS.CAMERA] ===
           PermissionsAndroid.RESULTS.GRANTED;
@@ -169,15 +180,17 @@ const NewEntryScreen = ({navigation, route}) => {
   const requestAudioPermission = async () => {
     if (Platform.OS === 'android') {
       try {
-        const granted = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-          {
-            title: 'Microphone Permission',
-            message: 'This app needs access to your microphone to record audio.',
-            buttonNeutral: 'Ask Me Later',
-            buttonNegative: 'Cancel',
-            buttonPositive: 'OK',
-          },
+        const granted = await runExternal(() =>
+          PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+            {
+              title: 'Microphone Permission',
+              message: 'This app needs access to your microphone to record audio.',
+              buttonNeutral: 'Ask Me Later',
+              buttonNegative: 'Cancel',
+              buttonPositive: 'OK',
+            },
+          ),
         );
         return granted === PermissionsAndroid.RESULTS.GRANTED;
       } catch (err) {

@@ -21,6 +21,7 @@ import {
 } from 'react-native-responsive-screen';
 import { ThemeContext } from '../context/ThemeContext';
 import { PrivacyLockContext } from '../context/PrivacyLockContext';
+import { runExternal } from '../utils/lockBypass';
 import { auth } from '../utils/auth';
 import { notificationService } from '../utils/NotificationService';
 import { colors } from '../utils/colors';
@@ -289,7 +290,7 @@ const SettingsScreen = ({ navigation }) => {
           </Text>
         </View>
 
-        <View style={[styles.card, { backgroundColor: currentColors.card }]}>
+        <View style={[styles.card, { backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border }]}>
           <View style={styles.settingRow}>
             <View style={styles.settingTextContainer}>
               <Text style={[styles.settingLabel, { color: currentColors.text }]}>
@@ -310,7 +311,7 @@ const SettingsScreen = ({ navigation }) => {
               value={isPrivacyLockEnabled}
               onValueChange={handlePrivacyLockToggle}
               trackColor={{
-                false: isDarkMode ? '#3D2F54' : '#D1C4E9',
+                false: isDarkMode ? '#4A3C66' : '#D1C4E9',
                 true: currentColors.primary,
               }}
               thumbColor="#FFFFFF"
@@ -322,7 +323,7 @@ const SettingsScreen = ({ navigation }) => {
               <View
                 style={[
                   styles.divider,
-                  { backgroundColor: isDarkMode ? '#3D2F54' : '#F0E6FA' },
+                  { backgroundColor: isDarkMode ? '#4A3C66' : '#F0E6FA' },
                 ]}
               />
               <TouchableOpacity
@@ -360,7 +361,7 @@ const SettingsScreen = ({ navigation }) => {
               <View
                 style={[
                   styles.divider,
-                  { backgroundColor: isDarkMode ? '#3D2F54' : '#F0E6FA' },
+                  { backgroundColor: isDarkMode ? '#4A3C66' : '#F0E6FA' },
                 ]}
               />
               <TouchableOpacity style={styles.actionRow} onPress={lock}>
@@ -404,7 +405,7 @@ const SettingsScreen = ({ navigation }) => {
           </Text>
         </View>
 
-        <View style={[styles.card, { backgroundColor: currentColors.card }]}>
+        <View style={[styles.card, { backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border }]}>
           {accountUser ? (
             <>
               <View style={styles.settingRow}>
@@ -426,7 +427,7 @@ const SettingsScreen = ({ navigation }) => {
               <View
                 style={[
                   styles.divider,
-                  { backgroundColor: isDarkMode ? '#3D2F54' : '#F0E6FA' },
+                  { backgroundColor: isDarkMode ? '#4A3C66' : '#F0E6FA' },
                 ]}
               />
               <TouchableOpacity
@@ -446,7 +447,7 @@ const SettingsScreen = ({ navigation }) => {
               <View
                 style={[
                   styles.divider,
-                  { backgroundColor: isDarkMode ? '#3D2F54' : '#F0E6FA' },
+                  { backgroundColor: isDarkMode ? '#4A3C66' : '#F0E6FA' },
                 ]}
               />
               <TouchableOpacity style={styles.actionRow} onPress={handleLogout}>
@@ -518,7 +519,7 @@ const SettingsScreen = ({ navigation }) => {
           </Text>
         </View>
 
-        <View style={[styles.card, { backgroundColor: currentColors.card }]}>
+        <View style={[styles.card, { backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border }]}>
           {/* Theme Toggle */}
           <View style={styles.settingRow}>
             <View style={styles.settingTextContainer}>
@@ -537,7 +538,7 @@ const SettingsScreen = ({ navigation }) => {
               value={isDarkMode}
               onValueChange={toggleTheme}
               trackColor={{
-                false: isDarkMode ? '#3D2F54' : '#D1C4E9',
+                false: isDarkMode ? '#4A3C66' : '#D1C4E9',
                 true: currentColors.primary,
               }}
               thumbColor="#FFFFFF"
@@ -547,7 +548,7 @@ const SettingsScreen = ({ navigation }) => {
           <View
             style={[
               styles.divider,
-              { backgroundColor: isDarkMode ? '#3D2F54' : '#F0E6FA' },
+              { backgroundColor: isDarkMode ? '#4A3C66' : '#F0E6FA' },
             ]}
           />
 
@@ -596,7 +597,7 @@ const SettingsScreen = ({ navigation }) => {
           </Text>
         </View>
 
-        <View style={[styles.card, { backgroundColor: currentColors.card }]}>
+        <View style={[styles.card, { backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border }]}>
           <View style={styles.settingRow}>
             <Text style={[styles.settingLabel, { color: currentColors.text }]}>
               Version
@@ -613,13 +614,17 @@ const SettingsScreen = ({ navigation }) => {
           <View
             style={[
               styles.divider,
-              { backgroundColor: isDarkMode ? '#3D2F54' : '#F0E6FA' },
+              { backgroundColor: isDarkMode ? '#4A3C66' : '#F0E6FA' },
             ]}
           />
 
           <TouchableOpacity
             style={styles.actionRow}
-            onPress={() => Linking.openURL(`mailto:${FEEDBACK_EMAIL}`)}>
+            onPress={() =>
+              runExternal(() => Linking.openURL(`mailto:${FEEDBACK_EMAIL}`)).catch(
+                error => console.warn('Could not open mail app:', error),
+              )
+            }>
             <Text style={[styles.actionLabel, { color: currentColors.primary }]}>
               Send Feedback
             </Text>
@@ -690,7 +695,7 @@ const SettingsScreen = ({ navigation }) => {
           <View
             style={[
               styles.pinModalContent,
-              { backgroundColor: currentColors.card },
+              { backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border },
             ]}>
             <View style={styles.modalHeader}>
               <Icon name="lock" size={hp(3.5)} color={currentColors.primary} />
@@ -714,7 +719,7 @@ const SettingsScreen = ({ navigation }) => {
                 {
                   color: currentColors.text,
                   borderColor: currentColors.primary,
-                  backgroundColor: isDarkMode ? '#2D223B' : '#F9F5FD',
+                  backgroundColor: isDarkMode ? '#3A2E52' : '#F9F5FD',
                 },
               ]}
               value={pinStep === 'enter' ? tempPin : confirmPin}
@@ -724,7 +729,7 @@ const SettingsScreen = ({ navigation }) => {
                 else setConfirmPin(numeric);
               }}
               placeholder="••••"
-              placeholderTextColor={isDarkMode ? '#7E7090' : '#B0A3C0'}
+              placeholderTextColor={isDarkMode ? '#9A8DB0' : '#B0A3C0'}
               keyboardType="numeric"
               maxLength={4}
               secureTextEntry
@@ -783,7 +788,7 @@ const SettingsScreen = ({ navigation }) => {
           <View
             style={[
               styles.pinModalContent,
-              { backgroundColor: currentColors.card },
+              { backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border },
             ]}>
             <Text style={[styles.modalTitle, { color: currentColors.text }]}>
               Change Privacy PIN
@@ -794,12 +799,12 @@ const SettingsScreen = ({ navigation }) => {
                 styles.pinInputSmall,
                 {
                   color: currentColors.text,
-                  borderColor: isDarkMode ? '#3D2F54' : '#E0E0E0',
-                  backgroundColor: isDarkMode ? '#2D223B' : '#F9F5FD',
+                  borderColor: isDarkMode ? '#4A3C66' : '#E0E0E0',
+                  backgroundColor: isDarkMode ? '#3A2E52' : '#F9F5FD',
                 },
               ]}
               placeholder="Current 4-digit PIN"
-              placeholderTextColor={isDarkMode ? '#7E7090' : '#B0A3C0'}
+              placeholderTextColor={isDarkMode ? '#9A8DB0' : '#B0A3C0'}
               value={currentPin}
               onChangeText={text =>
                 setCurrentPin(text.replace(/[^0-9]/g, '').slice(0, 4))
@@ -815,12 +820,12 @@ const SettingsScreen = ({ navigation }) => {
                 styles.pinInputSmall,
                 {
                   color: currentColors.text,
-                  borderColor: isDarkMode ? '#3D2F54' : '#E0E0E0',
-                  backgroundColor: isDarkMode ? '#2D223B' : '#F9F5FD',
+                  borderColor: isDarkMode ? '#4A3C66' : '#E0E0E0',
+                  backgroundColor: isDarkMode ? '#3A2E52' : '#F9F5FD',
                 },
               ]}
               placeholder="New 4-digit PIN"
-              placeholderTextColor={isDarkMode ? '#7E7090' : '#B0A3C0'}
+              placeholderTextColor={isDarkMode ? '#9A8DB0' : '#B0A3C0'}
               value={newPin}
               onChangeText={text =>
                 setNewPin(text.replace(/[^0-9]/g, '').slice(0, 4))
@@ -836,12 +841,12 @@ const SettingsScreen = ({ navigation }) => {
                 styles.pinInputSmall,
                 {
                   color: currentColors.text,
-                  borderColor: isDarkMode ? '#3D2F54' : '#E0E0E0',
-                  backgroundColor: isDarkMode ? '#2D223B' : '#F9F5FD',
+                  borderColor: isDarkMode ? '#4A3C66' : '#E0E0E0',
+                  backgroundColor: isDarkMode ? '#3A2E52' : '#F9F5FD',
                 },
               ]}
               placeholder="Confirm New 4-digit PIN"
-              placeholderTextColor={isDarkMode ? '#7E7090' : '#B0A3C0'}
+              placeholderTextColor={isDarkMode ? '#9A8DB0' : '#B0A3C0'}
               value={confirmNewPin}
               onChangeText={text =>
                 setConfirmNewPin(text.replace(/[^0-9]/g, '').slice(0, 4))
@@ -901,7 +906,7 @@ const SettingsScreen = ({ navigation }) => {
           <View
             style={[
               styles.pinModalContent,
-              { backgroundColor: currentColors.card },
+              { backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border },
             ]}>
             <Text style={[styles.modalTitle, { color: currentColors.text }]}>
               Verify Identity
@@ -920,11 +925,11 @@ const SettingsScreen = ({ navigation }) => {
                 {
                   color: currentColors.text,
                   borderColor: currentColors.primary,
-                  backgroundColor: isDarkMode ? '#2D223B' : '#F9F5FD',
+                  backgroundColor: isDarkMode ? '#3A2E52' : '#F9F5FD',
                 },
               ]}
               placeholder="••••"
-              placeholderTextColor={isDarkMode ? '#7E7090' : '#B0A3C0'}
+              placeholderTextColor={isDarkMode ? '#9A8DB0' : '#B0A3C0'}
               value={disableVerifyPin}
               onChangeText={text =>
                 setDisableVerifyPin(text.replace(/[^0-9]/g, '').slice(0, 4))

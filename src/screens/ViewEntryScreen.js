@@ -271,7 +271,7 @@ const ViewEntryScreen = ({navigation, route}) => {
         style={styles.scrollContainer}
         contentContainerStyle={styles.scrollContent}>
         <View
-          style={[styles.dateContainer, {backgroundColor: currentColors.card}]}>
+          style={[styles.dateContainer, {backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border}]}>
           <Text style={[styles.dateText, {color: currentColors.secondaryText}]}>
             {new Date(entry.date).toLocaleDateString()} at{' '}
             {new Date(entry.date).toLocaleTimeString()}
@@ -282,7 +282,7 @@ const ViewEntryScreen = ({navigation, route}) => {
           <View
             style={[
               styles.editContainer,
-              {backgroundColor: currentColors.card},
+              {backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border},
             ]}>
             <TextInput
               style={[
@@ -314,7 +314,7 @@ const ViewEntryScreen = ({navigation, route}) => {
           <View
             style={[
               styles.viewContainer,
-              {backgroundColor: currentColors.card},
+              {backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border},
             ]}>
             <Text style={[styles.titleText, {color: currentColors.text}]}>
               {title}

@@ -33,7 +33,7 @@ const CustomModal = ({
       animationType="fade"
       onRequestClose={onCancel}>
       <View style={styles.overlay}>
-        <View style={[styles.modalContainer, {backgroundColor: currentColors.card}]}>
+        <View style={[styles.modalContainer, {backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border}]}>
           {title ? (
             <Text style={[styles.title, {color: currentColors.primary}]}>
               {title}

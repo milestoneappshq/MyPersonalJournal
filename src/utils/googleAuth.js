@@ -1,3 +1,4 @@
+import {runExternal} from './lockBypass';
 import {
     GoogleSignin,
     statusCodes,
@@ -14,7 +15,7 @@ import {
     signIn: async () => {
       try {
         await GoogleSignin.hasPlayServices();
-        const userInfo = await GoogleSignin.signIn();
+        const userInfo = await runExternal(() => GoogleSignin.signIn());
         return userInfo;
       } catch (error) {
         if (error.code === statusCodes.SIGN_IN_CANCELLED) {

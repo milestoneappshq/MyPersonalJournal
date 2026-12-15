@@ -17,9 +17,14 @@ import {
   ActivityIndicator,
   Image,
   AppState,
+  BackHandler,
+  Platform,
+  ToastAndroid,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import useAppUpdateCheck from '../hooks/useAppUpdateCheck';
 import { auth } from '../utils/auth';
+import { runExternal } from '../utils/lockBypass';
 import { storage } from '../utils/storage';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import DeviceInfo from 'react-native-device-info';
@@ -41,11 +46,36 @@ const HomeScreen = ({ navigation, route }) => {
   const [entries, setEntries] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [isUserActive, setIsUserActive] = useState(true);
+  const isUserActive = useRef(true);
   const [buildNumber, setBuildNumber] = useState('');
   const appState = useRef(AppState.currentState);
   const isMounted = useRef(true);
   const insets = useSafeAreaInsets();
+  const lastBackPress = useRef(0);
+
+  // Android: press back twice within 2s on Home to exit the app.
+  // Only active while Home is focused, so other screens keep normal back behavior.
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') {
+        return undefined;
+      }
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          const now = Date.now();
+          if (now - lastBackPress.current < 2000) {
+            BackHandler.exitApp();
+          } else {
+            lastBackPress.current = now;
+            ToastAndroid.show('Press back again to exit', ToastAndroid.SHORT);
+          }
+          return true;
+        },
+      );
+      return () => subscription.remove();
+    }, []),
+  );
 
   useEffect(() => {
     const getVersion = async () => {
@@ -62,6 +92,25 @@ const HomeScreen = ({ navigation, route }) => {
   const { UpdateModal } = useAppUpdateCheck();
   // ─────────────────────────────────────────────────────────────────────────
 
+  const loadEntries = useCallback(async () => {
+    try {
+      if (!isMounted.current) return;
+
+      const loadedEntries = await storage.getEntries();
+      // Sort entries by date in descending order (newest first)
+      const sortedEntries = loadedEntries.sort(
+        (a, b) => new Date(b.date) - new Date(a.date),
+      );
+      setEntries(sortedEntries);
+    } catch (error) {
+      console.error('Error loading entries:', error);
+    } finally {
+      if (isMounted.current) {
+        setIsLoading(false);
+      }
+    }
+  }, []);
+
   useEffect(() => {
     isMounted.current = true;
 
@@ -74,11 +123,11 @@ const HomeScreen = ({ navigation, route }) => {
       if (!route.params?.skipRefresh) {
         loadEntries();
       }
-      setIsUserActive(true);
+      isUserActive.current = true;
     });
 
     const blurSubscription = navigation.addListener('blur', () => {
-      setIsUserActive(false);
+      isUserActive.current = false;
     });
 
     // Set up app state listener
@@ -91,17 +140,17 @@ const HomeScreen = ({ navigation, route }) => {
         ) {
           // App came to foreground
           loadEntries();
-          setIsUserActive(true);
+          isUserActive.current = true;
         } else if (nextAppState.match(/inactive|background/)) {
           // App went to background
-          setIsUserActive(false);
+          isUserActive.current = false;
         }
         appState.current = nextAppState;
       },
     );
 
     const autoRefreshInterval = setInterval(() => {
-      if (isUserActive && isMounted.current) {
+      if (isUserActive.current && isMounted.current) {
         loadEntries();
       }
     }, 60000);
@@ -125,26 +174,7 @@ const HomeScreen = ({ navigation, route }) => {
       blurSubscription();
       appStateSubscription.remove();
     };
-  }, [navigation, isUserActive, route.params?.skipRefresh, loadEntries]);
-
-  const loadEntries = useCallback(async () => {
-    try {
-      if (!isMounted.current) return;
-
-      const loadedEntries = await storage.getEntries();
-      // Sort entries by date in descending order (newest first)
-      const sortedEntries = loadedEntries.sort(
-        (a, b) => new Date(b.date) - new Date(a.date),
-      );
-      setEntries(sortedEntries);
-    } catch (error) {
-      console.error('Error loading entries:', error);
-    } finally {
-      if (isMounted.current) {
-        setIsLoading(false);
-      }
-    }
-  }, []);
+  }, [navigation, route.params?.skipRefresh, loadEntries]);
 
   const currentColors = isDarkMode ? colors.dark : colors.light;
 
@@ -163,13 +193,13 @@ const HomeScreen = ({ navigation, route }) => {
     } else if (firstMedia.type?.startsWith('video/')) {
       return (
         <View style={styles.mediaPreview}>
-          <Icon name="videocam" size={24} color="#666" />
+          <Icon name="videocam" size={24} color={currentColors.secondaryText} />
         </View>
       );
     } else if (firstMedia.type?.startsWith('audio/')) {
       return (
         <View style={styles.mediaPreview}>
-          <Icon name="audiotrack" size={24} color="#666" />
+          <Icon name="audiotrack" size={24} color={currentColors.secondaryText} />
         </View>
       );
     }
@@ -191,7 +221,9 @@ const HomeScreen = ({ navigation, route }) => {
   };
 
   const handleFeedbackPress = () => {
-    Linking.openURL(`mailto:${FEEDBACK_EMAIL}`);
+    runExternal(() => Linking.openURL(`mailto:${FEEDBACK_EMAIL}`)).catch(
+      error => console.warn('Could not open mail app:', error),
+    );
   };
 
   const onRefresh = React.useCallback(async () => {
@@ -263,7 +295,7 @@ const HomeScreen = ({ navigation, route }) => {
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
             <TouchableOpacity
-              style={[styles.entryCard, { backgroundColor: currentColors.card }]}
+              style={[styles.entryCard, { backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border }]}
               onPress={() =>
                 navigation.navigate('ViewEntry', {
                   entry: item,

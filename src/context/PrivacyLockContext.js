@@ -1,6 +1,7 @@
 import React, {createContext, useState, useEffect, useRef, useCallback} from 'react';
 import {AppState} from 'react-native';
 import {privacyLock} from '../utils/privacyLock';
+import {lockBypass} from '../utils/lockBypass';
 
 export const PrivacyLockContext = createContext();
 
@@ -13,6 +14,13 @@ export const PrivacyLockProvider = ({children}) => {
 
   const appStateRef = useRef(AppState.currentState);
   const isPromptingBiometricsRef = useRef(false);
+  const isLockedRef = useRef(false);
+
+  // Update the ref synchronously so event handlers never see a stale lock state
+  const applyLocked = useCallback(value => {
+    isLockedRef.current = value;
+    setIsLocked(value);
+  }, []);
 
   // Initialize privacy lock status and biometrics availability
   const initialize = useCallback(async () => {
@@ -32,14 +40,14 @@ export const PrivacyLockProvider = ({children}) => {
       setIsPrivacyLockEnabled(lockActive);
 
       if (lockActive) {
-        setIsLocked(true);
+        applyLocked(true);
       }
     } catch (error) {
       console.error('Error initializing privacy lock:', error);
     } finally {
       setIsInitialized(true);
     }
-  }, []);
+  }, [applyLocked]);
 
   useEffect(() => {
     initialize();
@@ -47,7 +55,11 @@ export const PrivacyLockProvider = ({children}) => {
 
   // Attempt biometric unlock
   const unlockWithBiometrics = useCallback(async () => {
-    if (!isBiometricsAvailable || isPromptingBiometricsRef.current) {
+    if (
+      !isBiometricsAvailable ||
+      !isLockedRef.current ||
+      isPromptingBiometricsRef.current
+    ) {
       return false;
     }
 
@@ -57,7 +69,7 @@ export const PrivacyLockProvider = ({children}) => {
         'Unlock your Journal',
       );
       if (result.success) {
-        setIsLocked(false);
+        applyLocked(false);
         return true;
       }
       return false;
@@ -67,24 +79,30 @@ export const PrivacyLockProvider = ({children}) => {
     } finally {
       isPromptingBiometricsRef.current = false;
     }
-  }, [isBiometricsAvailable]);
+  }, [isBiometricsAvailable, applyLocked]);
 
   // Unlock with app-specific PIN
   const unlockWithPin = useCallback(async pin => {
     const isValid = await privacyLock.verifyPin(pin);
     if (isValid) {
-      setIsLocked(false);
+      applyLocked(false);
       return true;
     }
     return false;
-  }, []);
+  }, [applyLocked]);
+
+  // Milliseconds remaining on the PIN brute-force lockout (0 if none)
+  const getPinLockoutRemaining = useCallback(
+    () => privacyLock.getLockoutRemaining(),
+    [],
+  );
 
   // Lock the journal manually
   const lock = useCallback(() => {
     if (isPrivacyLockEnabled) {
-      setIsLocked(true);
+      applyLocked(true);
     }
-  }, [isPrivacyLockEnabled]);
+  }, [isPrivacyLockEnabled, applyLocked]);
 
   // Listen to AppState changes for automatic re-locking
   useEffect(() => {
@@ -93,8 +111,17 @@ export const PrivacyLockProvider = ({children}) => {
       appStateRef.current = nextAppState;
 
       // When app goes into background or becomes inactive (e.g. app switcher), lock immediately
-      if (nextAppState.match(/inactive|background/) && isPrivacyLockEnabled) {
-        setIsLocked(true);
+      if (nextAppState === 'active') {
+        lockBypass.onForeground();
+      }
+
+      // Skip locking while the user is in a system picker/permission dialog we opened
+      if (
+        nextAppState.match(/inactive|background/) &&
+        isPrivacyLockEnabled &&
+        !lockBypass.isActive()
+      ) {
+        applyLocked(true);
       }
 
       // When app returns to foreground and is locked, attempt biometric unlock automatically
@@ -102,7 +129,8 @@ export const PrivacyLockProvider = ({children}) => {
         prev.match(/inactive|background/) &&
         nextAppState === 'active' &&
         isPrivacyLockEnabled &&
-        isBiometricsAvailable
+        isBiometricsAvailable &&
+        isLockedRef.current
       ) {
         // Small delay to allow window focus transition
         setTimeout(() => {
@@ -114,7 +142,7 @@ export const PrivacyLockProvider = ({children}) => {
     return () => {
       subscription.remove();
     };
-  }, [isPrivacyLockEnabled, isBiometricsAvailable, unlockWithBiometrics]);
+  }, [isPrivacyLockEnabled, isBiometricsAvailable, unlockWithBiometrics, applyLocked]);
 
   // Enable privacy lock with an app-specific PIN
   const enablePrivacyLock = useCallback(async pin => {
@@ -125,7 +153,7 @@ export const PrivacyLockProvider = ({children}) => {
       const enabled = await privacyLock.setEnabled(true);
       if (enabled) {
         setIsPrivacyLockEnabled(true);
-        setIsLocked(false); // keep unlocked for current session
+        applyLocked(false); // keep unlocked for current session
         return true;
       }
       return false;
@@ -133,20 +161,20 @@ export const PrivacyLockProvider = ({children}) => {
       console.error('Error enabling privacy lock:', error);
       return false;
     }
-  }, []);
+  }, [applyLocked]);
 
   // Disable privacy lock (clears PIN and setting)
   const disablePrivacyLock = useCallback(async () => {
     try {
       await privacyLock.resetLock();
       setIsPrivacyLockEnabled(false);
-      setIsLocked(false);
+      applyLocked(false);
       return true;
     } catch (error) {
       console.error('Error disabling privacy lock:', error);
       return false;
     }
-  }, []);
+  }, [applyLocked]);
 
   // Change existing PIN
   const changePin = useCallback(async (oldPin, newPin) => {
@@ -175,6 +203,7 @@ export const PrivacyLockProvider = ({children}) => {
         biometryTitle,
         unlockWithBiometrics,
         unlockWithPin,
+        getPinLockoutRemaining,
         enablePrivacyLock,
         disablePrivacyLock,
         changePin,

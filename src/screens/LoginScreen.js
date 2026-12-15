@@ -126,7 +126,7 @@ const LoginScreen = ({navigation}) => {
               style={[
                 styles.card,
                 {
-                  backgroundColor: currentColors.card,
+                  backgroundColor: currentColors.card, borderWidth: 1, borderColor: currentColors.border,
                   shadowColor: isDarkMode ? '#9B59D4' : '#000',
                 },
               ]}>
@@ -155,7 +155,7 @@ const LoginScreen = ({navigation}) => {
                   <View
                     style={[
                       styles.inputWrapper,
-                      {borderBottomColor: isDarkMode ? '#3D2F54' : '#E0E0E0'},
+                      {borderBottomColor: isDarkMode ? '#4A3C66' : '#E0E0E0'},
                     ]}>
                     <Icon
                       name="user"
@@ -166,7 +166,7 @@ const LoginScreen = ({navigation}) => {
                     <TextInput
                       style={[styles.input, {color: currentColors.text}]}
                       placeholder="Username"
-                      placeholderTextColor={isDarkMode ? '#7E7090' : '#9E9E9E'}
+                      placeholderTextColor={isDarkMode ? '#9A8DB0' : '#9E9E9E'}
                       value={username}
                       onChangeText={text =>
                         setUsername(text.replace(/[^a-zA-Z0-9._]/g, ''))
@@ -179,7 +179,7 @@ const LoginScreen = ({navigation}) => {
                   <View
                     style={[
                       styles.inputWrapper,
-                      {borderBottomColor: isDarkMode ? '#3D2F54' : '#E0E0E0'},
+                      {borderBottomColor: isDarkMode ? '#4A3C66' : '#E0E0E0'},
                     ]}>
                     <Icon
                       name="lock"
@@ -190,7 +190,7 @@ const LoginScreen = ({navigation}) => {
                     <TextInput
                       style={[styles.input, {color: currentColors.text}]}
                       placeholder="Password"
-                      placeholderTextColor={isDarkMode ? '#7E7090' : '#9E9E9E'}
+                      placeholderTextColor={isDarkMode ? '#9A8DB0' : '#9E9E9E'}
                       value={password}
                       onChangeText={setPassword}
                       secureTextEntry={!showPassword}
@@ -215,7 +215,7 @@ const LoginScreen = ({navigation}) => {
                           styles.inputWrapper,
                           {
                             borderBottomColor: isDarkMode
-                              ? '#3D2F54'
+                              ? '#4A3C66'
                               : '#E0E0E0',
                           },
                         ]}
@@ -255,7 +255,7 @@ const LoginScreen = ({navigation}) => {
                             styles.questionPicker,
                             {
                               backgroundColor: isDarkMode
-                                ? '#2D223B'
+                                ? '#3A2E52'
                                 : '#F5F5F5',
                             },
                           ]}>
@@ -266,7 +266,7 @@ const LoginScreen = ({navigation}) => {
                                 styles.questionOption,
                                 {
                                   borderBottomColor: isDarkMode
-                                    ? '#3D2F54'
+                                    ? '#4A3C66'
                                     : '#E0E0E0',
                                 },
                               ]}
@@ -295,7 +295,7 @@ const LoginScreen = ({navigation}) => {
                           styles.inputWrapper,
                           {
                             borderBottomColor: isDarkMode
-                              ? '#3D2F54'
+                              ? '#4A3C66'
                               : '#E0E0E0',
                           },
                         ]}>
@@ -309,7 +309,7 @@ const LoginScreen = ({navigation}) => {
                           style={[styles.input, {color: currentColors.text}]}
                           placeholder="Enter security answer"
                           placeholderTextColor={
-                            isDarkMode ? '#7E7090' : '#9E9E9E'
+                            isDarkMode ? '#9A8DB0' : '#9E9E9E'
                           }
                           value={securityAnswer}
                           onChangeText={text =>

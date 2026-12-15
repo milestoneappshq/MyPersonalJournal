@@ -3,10 +3,12 @@ import messaging from '@react-native-firebase/messaging';
 import notifee, { AndroidImportance, TriggerType, RepeatFrequency } from '@notifee/react-native';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { runExternal } from './lockBypass';
 
 class NotificationService {
   constructor() {
     this.channelId = 'journal-reminders';
+    this.unsubscribers = [];
   }
 
   ensureFirebaseInitialized() {
@@ -41,7 +43,7 @@ class NotificationService {
   async requestPermission() {
     try {
       this.ensureFirebaseInitialized();
-      const authStatus = await messaging().requestPermission();
+      const authStatus = await runExternal(() => messaging().requestPermission());
       const enabled =
         authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
         authStatus === messaging.AuthorizationStatus.PROVISIONAL;
@@ -56,7 +58,7 @@ class NotificationService {
     
     // Also request Notifee permission for local notifications (Android 13+)
     try {
-      await notifee.requestPermission();
+      await runExternal(() => notifee.requestPermission());
     } catch (error) {
       console.warn('Notifee permission error:', error);
     }
@@ -77,19 +79,34 @@ class NotificationService {
     return null;
   }
 
+  removeListeners() {
+    this.unsubscribers.forEach(unsub => {
+      try {
+        unsub();
+      } catch (error) {
+        console.warn('Error removing messaging listener:', error);
+      }
+    });
+    this.unsubscribers = [];
+  }
+
   setupListeners() {
+    // Avoid stacking duplicate listeners if initialize() runs more than once
+    this.removeListeners();
     try {
       this.ensureFirebaseInitialized();
       // Foreground messages
-      messaging().onMessage(async remoteMessage => {
+      const unsubOnMessage = messaging().onMessage(async remoteMessage => {
         console.log('Foreground message received:', remoteMessage);
         this.displayRemoteNotification(remoteMessage);
       });
+      this.unsubscribers.push(unsubOnMessage);
 
       // Background/Quit state message opened
-      messaging().onNotificationOpenedApp(remoteMessage => {
+      const unsubOpened = messaging().onNotificationOpenedApp(remoteMessage => {
         console.log('Notification caused app to open from background:', remoteMessage);
       });
+      this.unsubscribers.push(unsubOpened);
 
       messaging()
         .getInitialNotification()
