@@ -23,8 +23,6 @@ const AppContent = () => {
     <View style={[styles.container, {backgroundColor: currentColors.background}]}>
       <StatusBar
         barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        translucent
-        backgroundColor="transparent"
       />
       {isLoading ? (
         <SplashScreen onFinish={() => setIsLoading(false)} />

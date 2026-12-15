@@ -340,6 +340,7 @@ const ViewEntryScreen = ({navigation, route}) => {
                             {backgroundColor: currentColors.mediaBg},
                           ]}
                           resizeMode="cover"
+                          resizeMethod="resize"
                         />
                       </TouchableOpacity>
                     );
@@ -405,6 +406,7 @@ const ViewEntryScreen = ({navigation, route}) => {
               source={{uri: selectedImage}}
               style={styles.modalImage}
               resizeMode="contain"
+              resizeMethod="resize"
             />
             <TouchableOpacity
               style={styles.modalClose}

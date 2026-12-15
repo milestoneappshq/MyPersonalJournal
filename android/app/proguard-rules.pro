@@ -57,3 +57,11 @@
 # DateTimePicker
 -keep class com.reactcommunity.rndatetimepicker.** { *; }
 -dontwarn com.reactcommunity.rndatetimepicker.**
+
+# react-native-keychain
+-keep class com.oblador.keychain.** { *; }
+-dontwarn com.oblador.keychain.**
+
+# react-native-image-picker
+-keep class com.imagepicker.** { *; }
+-dontwarn com.imagepicker.**

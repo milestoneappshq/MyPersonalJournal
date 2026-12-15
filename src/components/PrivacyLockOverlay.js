@@ -147,8 +147,6 @@ const PrivacyLockOverlay = () => {
       ]}>
       <StatusBar
         barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        translucent
-        backgroundColor="transparent"
       />
 
       {/* Lock Header */}

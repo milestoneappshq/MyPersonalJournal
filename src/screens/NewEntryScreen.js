@@ -82,7 +82,9 @@ const NewEntryScreen = ({navigation, route}) => {
   // Media options
   const cameraOptions = {
     mediaType: 'photo',
-    quality: 1,
+    quality: 0.8,
+    maxWidth: 2048,
+    maxHeight: 2048,
     saveToPhotos: true,
     cameraType: 'back',
   };
@@ -283,7 +285,9 @@ const NewEntryScreen = ({navigation, route}) => {
       setIsProcessingMedia(true);
       const result = await launchImageLibrary({
         mediaType: 'photo',
-        quality: 1,
+        quality: 0.8,
+        maxWidth: 2048,
+        maxHeight: 2048,
         selectionLimit: 0,
       });
 
@@ -542,6 +546,7 @@ const NewEntryScreen = ({navigation, route}) => {
             source={{uri: item.uri}}
             style={styles.mediaPreview}
             resizeMode="cover"
+            resizeMethod="resize"
           />
           <TouchableOpacity
             style={styles.removeButton}

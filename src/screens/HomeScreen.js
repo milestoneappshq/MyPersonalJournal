@@ -188,6 +188,7 @@ const HomeScreen = ({ navigation, route }) => {
           source={{ uri: firstMedia.uri }}
           style={styles.mediaPreview}
           resizeMode="cover"
+          resizeMethod="resize"
         />
       );
     } else if (firstMedia.type?.startsWith('video/')) {
