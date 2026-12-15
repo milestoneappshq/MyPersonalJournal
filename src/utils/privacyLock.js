@@ -1,10 +1,53 @@
 /* eslint-disable no-bitwise */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import ReactNativeBiometrics, {BiometryTypes} from 'react-native-biometrics';
+import {secureStore} from './secureStore';
 
 const PRIVACY_LOCK_KEY = '@myjournal_privacy_lock_enabled';
-const PIN_HASH_KEY = '@myjournal_privacy_pin_hash';
-const PIN_SALT_KEY = '@myjournal_privacy_pin_salt';
+// Legacy AsyncStorage keys (migrated into the Keychain on first use)
+const LEGACY_PIN_HASH_KEY = '@myjournal_privacy_pin_hash';
+const LEGACY_PIN_SALT_KEY = '@myjournal_privacy_pin_salt';
+
+// Keychain services: PIN stored as {username: salt, password: hash};
+// brute-force state stored as {username: failedAttempts, password: lockedUntilMs}.
+const PIN_SERVICE = 'com.baltorotech.myjournal.pin';
+const PIN_ATTEMPTS_SERVICE = 'com.baltorotech.myjournal.pin_attempts';
+
+const MAX_ATTEMPTS_BEFORE_LOCKOUT = 5;
+const BASE_LOCKOUT_MS = 30 * 1000;
+const MAX_LOCKOUT_MS = 60 * 60 * 1000;
+
+let pinMigration = null;
+const migrateLegacyPin = () => {
+  if (!pinMigration) {
+    pinMigration = (async () => {
+      try {
+        const [hash, salt] = await Promise.all([
+          AsyncStorage.getItem(LEGACY_PIN_HASH_KEY),
+          AsyncStorage.getItem(LEGACY_PIN_SALT_KEY),
+        ]);
+        if (hash && salt) {
+          await secureStore.set(PIN_SERVICE, salt, hash);
+        }
+        if (hash || salt) {
+          await AsyncStorage.multiRemove([LEGACY_PIN_HASH_KEY, LEGACY_PIN_SALT_KEY]);
+        }
+      } catch (error) {
+        console.error('PIN migration failed:', error);
+        pinMigration = null;
+      }
+    })();
+  }
+  return pinMigration;
+};
+
+const readAttempts = async () => {
+  const data = await secureStore.get(PIN_ATTEMPTS_SERVICE);
+  return {
+    failed: data ? parseInt(data.username, 10) || 0 : 0,
+    lockedUntil: data ? parseInt(data.password, 10) || 0 : 0,
+  };
+};
 
 const rnBiometrics = new ReactNativeBiometrics({allowDeviceCredentials: false});
 
@@ -180,7 +223,7 @@ export const privacyLock = {
   },
 
   /**
-   * Set/update app-specific PIN
+   * Set/update app-specific PIN (also clears any failed-attempt lockout)
    */
   async setPin(pin) {
     try {
@@ -190,10 +233,8 @@ export const privacyLock = {
       const salt = generateSalt();
       const hash = sha256(salt + pin);
 
-      await AsyncStorage.multiSet([
-        [PIN_HASH_KEY, hash],
-        [PIN_SALT_KEY, salt],
-      ]);
+      await secureStore.set(PIN_SERVICE, salt, hash);
+      await secureStore.remove(PIN_ATTEMPTS_SERVICE);
       return true;
     } catch (error) {
       console.error('Error setting PIN:', error);
@@ -202,21 +243,51 @@ export const privacyLock = {
   },
 
   /**
-   * Verify app-specific PIN
+   * Milliseconds left on the failed-attempt lockout (0 when not locked out)
+   */
+  async getLockoutRemaining() {
+    const {lockedUntil} = await readAttempts();
+    return Math.max(0, lockedUntil - Date.now());
+  },
+
+  /**
+   * Verify app-specific PIN. Returns false while locked out; after
+   * 5 consecutive failures the lockout grows 30s, 60s, 2m ... up to 1h.
    */
   async verifyPin(pin) {
     try {
-      const [storedHash, storedSalt] = await Promise.all([
-        AsyncStorage.getItem(PIN_HASH_KEY),
-        AsyncStorage.getItem(PIN_SALT_KEY),
-      ]);
+      await migrateLegacyPin();
 
-      if (!storedHash || !storedSalt) {
+      if ((await this.getLockoutRemaining()) > 0) {
         return false;
       }
 
-      const testHash = sha256(storedSalt + pin);
-      return testHash === storedHash;
+      const stored = await secureStore.get(PIN_SERVICE);
+      if (!stored) {
+        return false;
+      }
+
+      const ok = sha256(stored.username + pin) === stored.password;
+
+      if (ok) {
+        await secureStore.remove(PIN_ATTEMPTS_SERVICE);
+        return true;
+      }
+
+      const {failed} = await readAttempts();
+      const nextFailed = failed + 1;
+      let lockedUntil = 0;
+      if (nextFailed >= MAX_ATTEMPTS_BEFORE_LOCKOUT) {
+        const steps = nextFailed - MAX_ATTEMPTS_BEFORE_LOCKOUT;
+        lockedUntil =
+          Date.now() + Math.min(BASE_LOCKOUT_MS * Math.pow(2, steps), MAX_LOCKOUT_MS);
+      }
+      await secureStore.set(
+        PIN_ATTEMPTS_SERVICE,
+        String(nextFailed),
+        String(lockedUntil),
+      );
+      return false;
     } catch (error) {
       console.error('Error verifying PIN:', error);
       return false;
@@ -228,8 +299,8 @@ export const privacyLock = {
    */
   async hasPin() {
     try {
-      const hash = await AsyncStorage.getItem(PIN_HASH_KEY);
-      return !!hash;
+      await migrateLegacyPin();
+      return !!(await secureStore.get(PIN_SERVICE));
     } catch (error) {
       return false;
     }
@@ -242,9 +313,11 @@ export const privacyLock = {
     try {
       await AsyncStorage.multiRemove([
         PRIVACY_LOCK_KEY,
-        PIN_HASH_KEY,
-        PIN_SALT_KEY,
+        LEGACY_PIN_HASH_KEY,
+        LEGACY_PIN_SALT_KEY,
       ]);
+      await secureStore.remove(PIN_SERVICE);
+      await secureStore.remove(PIN_ATTEMPTS_SERVICE);
       return true;
     } catch (error) {
       console.error('Error resetting privacy lock:', error);

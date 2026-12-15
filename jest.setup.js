@@ -117,3 +117,19 @@ jest.mock('react-native-biometrics', () => {
     Biometrics: 'Biometrics',
   };
 });
+
+jest.mock('react-native-keychain', () => {
+  const store = {};
+  return {
+    ACCESSIBLE: {WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'AccessibleWhenUnlockedThisDeviceOnly'},
+    setGenericPassword: jest.fn(async (username, password, {service} = {}) => {
+      store[service] = {username, password};
+      return {service, storage: 'mock'};
+    }),
+    getGenericPassword: jest.fn(async ({service} = {}) => store[service] || false),
+    resetGenericPassword: jest.fn(async ({service} = {}) => {
+      delete store[service];
+      return true;
+    }),
+  };
+});
