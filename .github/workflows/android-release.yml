@@ -115,11 +115,17 @@ jobs:
       - name: Reconstruct Release Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::ANDROID_KEYSTORE_BASE64 secret is not configured in repository secrets!"
-            exit 1
-          fi
+          # Fail fast: never fall back to default signing credentials
+          for name in KEYSTORE_BASE64 STORE_PASS KEY_PASS KEY_ALIAS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing Android signing secret for $name (set ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD, ANDROID_KEY_ALIAS in repository secrets)"
+              exit 1
+            fi
+          done
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/myjournal-release-key.keystore
           echo "Keystore successfully decoded to android/app/myjournal-release-key.keystore"
 
@@ -130,9 +136,9 @@ jobs:
         if: ${{ github.event.inputs.build_type == 'aab' || github.event.inputs.build_type == 'both' || github.event_name == 'push' }}
         working-directory: android
         env:
-          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'myjournal' }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD || 'myjournal' }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'myjournal-key-alias' }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           INPUT_VERSION_CODE: ${{ github.event.inputs.version_code }}
           INPUT_VERSION_NAME: ${{ github.event.inputs.version_name }}
         run: |
@@ -161,9 +167,9 @@ jobs:
         if: ${{ github.event.inputs.build_type == 'apk' || github.event.inputs.build_type == 'both' || github.event_name == 'push' }}
         working-directory: android
         env:
-          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'myjournal' }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD || 'myjournal' }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'myjournal-key-alias' }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           INPUT_VERSION_CODE: ${{ github.event.inputs.version_code }}
           INPUT_VERSION_NAME: ${{ github.event.inputs.version_name }}
         run: |
