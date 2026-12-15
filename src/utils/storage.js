@@ -6,8 +6,34 @@ export const TWO_HOURS = 2 * 60 * 60 * 1000; // 2 hours in milliseconds
 export const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 export const MILLISECONDS_PER_MIN = 60 * 1000;
 
+// Converts a file:// URI to a plain filesystem path (decoding %20 etc.).
+const uriToPath = uri => {
+  if (typeof uri !== 'string' || !uri.startsWith('file://')) {
+    return null;
+  }
+  const raw = uri.replace('file://', '');
+  try {
+    return decodeURIComponent(raw);
+  } catch (e) {
+    return raw;
+  }
+};
+
+// Serializes every read-modify-write on the entries list so concurrent callers
+// (polling, saves, deletes) can't overwrite each other's changes.
+let queueTail = Promise.resolve();
+const enqueue = task => {
+  const run = queueTail.then(task, task);
+  queueTail = run.catch(() => {});
+  return run;
+};
+
 export const storage = {
-  async getEntries() {
+  getEntries() {
+    return enqueue(() => this._getEntries());
+  },
+
+  async _getEntries() {
     try {
       const storedEntries = await AsyncStorage.getItem(ENTRIES_KEY);
       const entries = storedEntries ? JSON.parse(storedEntries) : [];
@@ -45,12 +71,23 @@ export const storage = {
 
   async cleanupMediaFiles(mediaArray) {
     try {
+      const mediaDir = `${RNFS.DocumentDirectoryPath}/journal_media`;
       for (const mediaItem of mediaArray) {
-        if (mediaItem.uri && mediaItem.uri.startsWith('file://')) {
-          const filePath = mediaItem.uri.replace('file://', '');
+        const filePath = uriToPath(mediaItem && mediaItem.uri);
+        // Only ever delete files the app itself copied into journal_media.
+        if (
+          !filePath ||
+          !filePath.startsWith(`${mediaDir}/`) ||
+          filePath.split('/').includes('..')
+        ) {
+          continue;
+        }
+        try {
           if (await RNFS.exists(filePath)) {
             await RNFS.unlink(filePath);
           }
+        } catch (err) {
+          console.warn('Failed to delete media file:', err);
         }
       }
     } catch (error) {
@@ -71,14 +108,16 @@ export const storage = {
           persisted.push(item);
           continue;
         }
-        const rawPath = item.uri.replace('file://', '');
+        const rawPath = uriToPath(item.uri);
         // If already inside the permanent journal_media folder, keep it
         if (rawPath.startsWith(mediaDir)) {
           persisted.push(item);
           continue;
         }
         try {
-          const ext = rawPath.split('.').pop() || 'dat';
+          const fileBase = rawPath.split('/').pop() || '';
+          const dot = fileBase.lastIndexOf('.');
+          const ext = dot > 0 ? fileBase.slice(dot + 1) : 'dat';
           const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
           const destPath = `${mediaDir}/${fileName}`;
           if (await RNFS.exists(rawPath)) {
@@ -99,9 +138,13 @@ export const storage = {
     }
   },
 
-  async saveEntry(entry) {
+  saveEntry(entry) {
+    return enqueue(() => this._saveEntry(entry));
+  },
+
+  async _saveEntry(entry) {
     try {
-      const entries = await this.getEntries();
+      const entries = await this._getEntries();
       const entryId = entry.id || Date.now().toString();
 
       // Ensure media files are persisted in app document storage
@@ -150,13 +193,17 @@ export const storage = {
     }
   },
 
-  async updateEntry(updatedEntry) {
+  updateEntry(updatedEntry) {
     return this.saveEntry(updatedEntry);
   },
 
-  async deleteEntry(entryId) {
+  deleteEntry(entryId) {
+    return enqueue(() => this._deleteEntry(entryId));
+  },
+
+  async _deleteEntry(entryId) {
     try {
-      const entries = await this.getEntries();
+      const entries = await this._getEntries();
       const entryToDelete = entries.find(entry => entry.id === entryId);
 
       if (entryToDelete) {
@@ -179,10 +226,14 @@ export const storage = {
     }
   },
 
-  async clearEntries() {
+  clearEntries() {
+    return enqueue(() => this._clearEntries());
+  },
+
+  async _clearEntries() {
     try {
       // First clean up all media files
-      const entries = await this.getEntries();
+      const entries = await this._getEntries();
       for (const entry of entries) {
         if (entry.media && entry.media.length > 0) {
           await this.cleanupMediaFiles(entry.media);
